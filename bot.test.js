@@ -1,11 +1,32 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { commandName, handleUpdate } from "./bot.js";
+import { loadConfig, positiveInteger } from "./config.js";
 
 test("recognizes commands with arguments and bot usernames", () => {
   assert.equal(commandName("/HELP"), "/help");
   assert.equal(commandName("/start@MohamedBot"), "/start");
   assert.equal(commandName(null), null);
+});
+
+test("loads configuration with safe fallbacks", () => {
+  assert.equal(positiveInteger("invalid", 30), 30);
+  assert.equal(positiveInteger("12", 30), 12);
+  assert.deepEqual(
+    loadConfig({
+      BOT_NAME: "My Bot",
+      MAX_WHATSAPP_SESSIONS: "5",
+      STARTING_POINTS: "250",
+      NODE_ENV: "production",
+    }),
+    {
+      botName: "My Bot",
+      telegramToken: "",
+      maxWhatsappSessions: 5,
+      startingPoints: 250,
+      nodeEnv: "production",
+    },
+  );
 });
 
 test("does not send a Telegram response for updates without text", async () => {

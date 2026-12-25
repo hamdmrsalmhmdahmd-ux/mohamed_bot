@@ -20,7 +20,7 @@ footer{border-top:1px solid var(--line);margin-top:35px;padding:24px 0;color:var
 </head>
 <body>
 <div class="wrap">
-<header class="nav"><div class="brand">🤖 MOHAMED <span>BOT</span></div><div class="pill">مشروع بوتك الشخصي · نسخة تجريبية</div></header>
+<header class="nav"><div class="brand" id="bot-name">🤖 MOHAMED <span>BOT</span></div><div class="pill">مشروع بوتك الشخصي · نسخة تجريبية</div></header>
 <main>
 <div class="hero">
 <div>
@@ -34,7 +34,7 @@ footer{border-top:1px solid var(--line);margin-top:35px;padding:24px 0;color:var
 </div>
 <div class="card">
 <div class="bothead"><div class="avatar">M</div><div><strong>MOHAMED BOT</strong><br><small>لوحة معلومات البوت</small></div><div class="status">● تجريبي</div></div>
-<div class="stats"><div class="stat"><b>30</b><small>الحد الأقصى للحسابات</small></div><div class="stat"><b>100</b><small>نقطة مكافأة الاشتراك*</small></div><div class="stat"><b>03:00</b><small>مدة صلاحية كود الربط</small></div><div class="stat"><b>24/7</b><small>الهدف التشغيلي</small></div></div>
+<div class="stats"><div class="stat"><b id="max-sessions">30</b><small>الحد الأقصى للحسابات</small></div><div class="stat"><b id="starting-points">100</b><small>نقطة مكافأة الاشتراك*</small></div><div class="stat"><b>03:00</b><small>مدة صلاحية كود الربط</small></div><div class="stat"><b>24/7</b><small>الهدف التشغيلي</small></div></div>
 </div>
 </div>
 <section id="features"><h2 class="section-title">✨ خدمات البوت</h2><div class="grid">
@@ -58,5 +58,17 @@ footer{border-top:1px solid var(--line);margin-top:35px;padding:24px 0;color:var
 </main>
 <footer><span>© 2026 MOHAMED BOT</span><span>تطوير وإدارة: MOHAMED · King of Silence 🖤</span></footer>
 </div>
+<script>
+fetch("/api/config")
+  .then((response) => response.ok ? response.json() : null)
+  .then((config) => {
+    if (!config) return;
+    document.getElementById("bot-name").innerHTML =
+      `🤖 ${config.botName.replace(/[<>&]/g, (character) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[character]))}`;
+    document.getElementById("max-sessions").textContent = String(config.maxWhatsappSessions);
+    document.getElementById("starting-points").textContent = String(config.startingPoints);
+  })
+  .catch(() => {});
+</script>
 </body>
 </html>

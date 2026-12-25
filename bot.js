@@ -1,11 +1,30 @@
 import { loadEnv } from "./env.js";
+import { loadConfig } from "./config.js";
 
 loadEnv();
 
-const token = process.env.TELEGRAM_BOT_TOKEN;
+const config = loadConfig();
+const token = config.telegramToken;
 const apiUrl = token ? `https://api.telegram.org/bot${token}` : null;
+const chatPoints = new Map();
+const linkedWhatsappSessions = new Set();
 let updateOffset = 0;
 let stopping = false;
+
+function getUserPoints(chatId) {
+  if (!chatPoints.has(chatId)) chatPoints.set(chatId, config.startingPoints);
+  return chatPoints.get(chatId);
+}
+
+function connectWhatsappSession(chatId) {
+  const sessionKey = String(chatId);
+  if (linkedWhatsappSessions.has(sessionKey)) return { connected: true, limited: false };
+  if (linkedWhatsappSessions.size >= config.maxWhatsappSessions) {
+    return { connected: false, limited: true };
+  }
+  linkedWhatsappSessions.add(sessionKey);
+  return { connected: true, limited: false };
+}
 
 async function telegramMethod(method, body) {
   const currentToken = process.env.TELEGRAM_BOT_TOKEN;
@@ -54,7 +73,7 @@ async function handleUpdate(update) {
   if (command === "/start") {
     await sendMessage(
       chatId,
-      "مرحباً! أنا Mohamed Bot 🤖\nاستخدم /help لمعرفة الأوامر المتاحة.",
+      `مرحباً! أنا ${config.botName} 🤖\nرصيدك الحالي: ${getUserPoints(chatId)} نقطة.\nاستخدم /help لمعرفة الأوامر المتاحة.`,
     );
   } else if (command === "/help") {
     await sendMessage(
@@ -67,6 +86,8 @@ async function handleUpdate(update) {
         "/echo النص - إعادة النص",
         "/id - عرض معرف المحادثة",
         "/about - معلومات عن المشروع",
+        "/points - عرض رصيد النقاط",
+        "/link - تسجيل جلسة واتساب تجريبية",
       ].join("\n"),
     );
   } else if (command === "/ping") {
@@ -79,8 +100,23 @@ async function handleUpdate(update) {
   } else if (command === "/about") {
     await sendMessage(
       chatId,
-      "Mohamed Bot هو مشروع بوت تليجرام خفيف مبني بـ Node.js.\nالكود مفتوح وقابل للتوسعة.",
+      `${config.botName} هو مشروع بوت تليجرام خفيف مبني بـ Node.js.\nالكود مفتوح وقابل للتوسعة.`,
     );
+  } else if (command === "/points") {
+    await sendMessage(chatId, `رصيدك الحالي: ${getUserPoints(chatId)} نقطة.`);
+  } else if (command === "/link") {
+    const result = connectWhatsappSession(chatId);
+    if (result.limited) {
+      await sendMessage(
+        chatId,
+        `عذرًا، تم الوصول إلى الحد الأقصى للجلسات (${config.maxWhatsappSessions}).`,
+      );
+    } else {
+      await sendMessage(
+        chatId,
+        "تم تسجيل جلسة الربط التجريبية ✅\nالربط الرسمي بواتساب يحتاج توثيق حساب Meta وأسرار API الرسمية.",
+      );
+    }
   } else if (text?.startsWith("/")) {
     await sendMessage(chatId, "الأمر غير معروف. أرسل /help لمعرفة الأوامر المتاحة.");
   } else if (text) {
@@ -118,6 +154,8 @@ export {
   apiUrl,
   commandName,
   handleUpdate,
+  getUserPoints,
+  connectWhatsappSession,
   pollUpdates,
   sendMessage,
   telegramMethod,
