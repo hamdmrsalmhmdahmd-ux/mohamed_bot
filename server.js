@@ -17,6 +17,7 @@ const server = http.createServer(async (request, response) => {
     response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
     response.end(JSON.stringify({
       botName: config.botName,
+      botUsername: config.botUsername,
       maxWhatsappSessions: config.maxWhatsappSessions,
       startingPoints: config.startingPoints,
       telegramConfigured: Boolean(config.telegramToken),

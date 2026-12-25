@@ -28,7 +28,7 @@ footer{border-top:1px solid var(--line);margin-top:35px;padding:24px 0;color:var
 <h1>كل أدواتك في<br><span style="color:var(--cyan)">بوت واحد</span></h1>
 <p>منصة تعريفية لبوت MOHAMED BOT: أدوات إدارة المجموعات، الترجمة، إنشاء الصور، الألعاب، والمساعدة الدراسية — مع حساب مستقل وإعدادات خاصة لكل مستخدم.</p>
 <div class="actions">
-<a class="btn" href="https://t.me/BotFather" target="_blank" rel="noopener">أنشئ البوت عبر BotFather</a>
+<a class="btn" id="open-bot" href="https://t.me/BotFather" target="_blank" rel="noopener">افتح بوت التليجرام</a>
 <a class="btn secondary" href="#features">استعرض الخدمات</a>
 </div>
 </div>
@@ -67,6 +67,9 @@ fetch("/api/config")
       `🤖 ${config.botName.replace(/[<>&]/g, (character) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[character]))}`;
     document.getElementById("max-sessions").textContent = String(config.maxWhatsappSessions);
     document.getElementById("starting-points").textContent = String(config.startingPoints);
+    if (config.botUsername) {
+      document.getElementById("open-bot").href = `https://t.me/${config.botUsername}`;
+    }
   })
   .catch(() => {});
 </script>

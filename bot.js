@@ -71,9 +71,10 @@ async function handleUpdate(update) {
   const command = commandName(text);
 
   if (command === "/start") {
+    const botLink = config.botUsername ? `\nرابط البوت: https://t.me/${config.botUsername}` : "";
     await sendMessage(
       chatId,
-      `مرحباً! أنا ${config.botName} 🤖\nرصيدك الحالي: ${getUserPoints(chatId)} نقطة.\nاستخدم /help لمعرفة الأوامر المتاحة.`,
+      `مرحباً! أنا ${config.botName} 🤖\nرصيدك الحالي: ${getUserPoints(chatId)} نقطة.\nاستخدم /help لمعرفة الأوامر المتاحة.${botLink}`,
     );
   } else if (command === "/help") {
     await sendMessage(
