@@ -1,20 +1,26 @@
+import { loadEnv } from "./env.js";
+
+loadEnv();
+
 const token = process.env.TELEGRAM_BOT_TOKEN;
-
-if (!token) {
-  console.error("TELEGRAM_BOT_TOKEN is not set. Copy .env.example to .env and add your token.");
-  process.exit(1);
-}
-
-const apiUrl = `https://api.telegram.org/bot${token}`;
+const apiUrl = token ? `https://api.telegram.org/bot${token}` : null;
 let updateOffset = 0;
 let stopping = false;
 
 async function telegramMethod(method, body) {
-  const response = await fetch(`${apiUrl}/${method}`, {
+  const currentToken = process.env.TELEGRAM_BOT_TOKEN;
+  if (!currentToken) throw new Error("TELEGRAM_BOT_TOKEN is not set");
+  const currentApiUrl = `https://api.telegram.org/bot${currentToken}`;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 35_000);
+  const response = await fetch(`${currentApiUrl}/${method}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
+    signal: controller.signal,
   });
+  clearTimeout(timeout);
 
   if (!response.ok) {
     throw new Error(`Telegram API returned HTTP ${response.status}`);
@@ -32,23 +38,51 @@ async function sendMessage(chatId, text) {
   await telegramMethod("sendMessage", { chat_id: chatId, text });
 }
 
+function commandName(text) {
+  if (!text) return null;
+  return text.trim().split(/\s+/)[0].split("@")[0].toLowerCase();
+}
+
 async function handleUpdate(update) {
   const message = update.message;
   if (!message?.chat?.id) return;
 
   const chatId = message.chat.id;
   const text = message.text?.trim();
+  const command = commandName(text);
 
-  if (text === "/start") {
+  if (command === "/start") {
     await sendMessage(
       chatId,
-      "مرحباً! أنا Mohamed Bot.\nاستخدم /help لمعرفة الأوامر المتاحة.",
+      "مرحباً! أنا Mohamed Bot 🤖\nاستخدم /help لمعرفة الأوامر المتاحة.",
     );
-  } else if (text === "/help") {
+  } else if (command === "/help") {
     await sendMessage(
       chatId,
-      "الأوامر المتاحة:\n/start - بدء المحادثة\n/help - عرض المساعدة",
+      [
+        "الأوامر المتاحة:",
+        "/start - بدء المحادثة",
+        "/help - عرض الأوامر",
+        "/ping - اختبار اتصال البوت",
+        "/echo النص - إعادة النص",
+        "/id - عرض معرف المحادثة",
+        "/about - معلومات عن المشروع",
+      ].join("\n"),
     );
+  } else if (command === "/ping") {
+    await sendMessage(chatId, "البوت متصل ✅");
+  } else if (command === "/echo") {
+    const echoed = text.slice(text.indexOf(command) + command.length).trim();
+    await sendMessage(chatId, echoed ? echoed : "اكتب نصًا بعد الأمر، مثل:\n/echo مرحباً");
+  } else if (command === "/id") {
+    await sendMessage(chatId, `معرف المحادثة: ${chatId}`);
+  } else if (command === "/about") {
+    await sendMessage(
+      chatId,
+      "Mohamed Bot هو مشروع بوت تليجرام خفيف مبني بـ Node.js.\nالكود مفتوح وقابل للتوسعة.",
+    );
+  } else if (text?.startsWith("/")) {
+    await sendMessage(chatId, "الأمر غير معروف. أرسل /help لمعرفة الأوامر المتاحة.");
   } else if (text) {
     await sendMessage(chatId, `استلمت: ${text}`);
   }
@@ -64,8 +98,8 @@ async function pollUpdates() {
       });
 
       for (const update of updates) {
-        updateOffset = Math.max(updateOffset, update.update_id + 1);
         await handleUpdate(update);
+        updateOffset = Math.max(updateOffset, update.update_id + 1);
       }
     } catch (error) {
       console.error(`Polling error: ${error.message}`);
@@ -80,8 +114,27 @@ async function stop() {
   process.exit(0);
 }
 
-process.once("SIGINT", stop);
-process.once("SIGTERM", stop);
+export {
+  apiUrl,
+  commandName,
+  handleUpdate,
+  pollUpdates,
+  sendMessage,
+  telegramMethod,
+};
 
-console.log("Mohamed Bot is starting...");
-pollUpdates();
+const isMain = process.argv[1] &&
+  new URL(import.meta.url).pathname === process.argv[1];
+
+if (isMain) {
+  if (!token) {
+    console.error("TELEGRAM_BOT_TOKEN is not set. Copy .env.example to .env and add your token.");
+    process.exit(1);
+  }
+
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+
+  console.log("Mohamed Bot is starting...");
+  pollUpdates();
+}
